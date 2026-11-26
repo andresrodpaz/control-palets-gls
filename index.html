@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CONTROL DE PALETS CLIENTES CORPORATIVOS - GLS LINE HAUL</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --gls-blue: #061AB1;
+      --gls-dark-blue: #001F5B;
+      --gls-yellow: #FFD100;
+      --gls-fuchsia: #D81B60;
+      --gls-fuchsia-hover: #AD1457;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { margin: 0; display: flex; min-height: 100vh; background-color: var(--gls-blue); color: #1E293B; }
+    
+    /* Sidebar */
+    .sidebar { width: 290px; background: #F8FAFC; padding: 20px; border-right: 1px solid #CBD5E1; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
+    .gls-banner { background: var(--gls-yellow); border-radius: 8px; padding: 18px 10px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .gls-logo-text { font-size: 56px; font-weight: 900; color: var(--gls-blue); margin: 0; line-height: 0.95; letter-spacing: -2px; }
+    .gls-logo-dot { color: #FFFFFF; }
+    .gls-logo-sub { font-size: 18px; font-weight: 800; color: var(--gls-blue); margin: 6px 0 0 0; letter-spacing: 1.5px; }
+    
+    .sidebar h3 { margin: 8px 0 2px 0; font-size: 16px; color: #0F172A; }
+    .sidebar label { font-size: 12.5px; font-weight: 600; color: #334155; display: block; margin-bottom: 4px; }
+    .sidebar input, .sidebar select { width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 13px; background: #FFFFFF; }
+    
+    .btn-primary { background: var(--gls-fuchsia); color: #FFFFFF; border: none; padding: 12px; border-radius: 6px; font-weight: 700; font-size: 14px; cursor: pointer; width: 100%; transition: 0.2s; }
+    .btn-primary:hover { background: var(--gls-fuchsia-hover); }
+    
+    .btn-sec { background: #FFFFFF; color: var(--gls-dark-blue); border: 1px solid #CBD5E1; padding: 9px 10px; border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer; width: 100%; text-align: center; transition: 0.2s; }
+    .btn-sec:hover { background: #F1F5F9; border-color: #94A3B8; }
+    
+    .btn-danger { background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; padding: 9px 10px; border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer; width: 100%; }
+    .btn-danger:hover { background: #FEE2E2; }
+
+    .status-msg { padding: 10px; border-radius: 6px; font-size: 12.5px; font-weight: 600; display: none; word-break: break-word; }
+    .status-ok { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; display: block; }
+    .status-err { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; display: block; }
+
+    /* Main Content */
+    .main { flex: 1; padding: 26px 32px; overflow-x: auto; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 18px; }
+    .top-bar h1 { color: #FFFFFF; margin: 0; font-size: 26px; font-weight: 800; letter-spacing: 0.3px; }
+    .btn-export { background: var(--gls-fuchsia); color: #FFFFFF; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .btn-export:hover { background: var(--gls-fuchsia-hover); }
+
+    /* Filter Bar */
+    .filter-bar { background: rgba(255, 255, 255, 0.12); padding: 12px 16px; border-radius: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .filter-group { display: flex; align-items: center; gap: 6px; color: #FFFFFF; font-size: 13px; font-weight: 600; }
+    .filter-group select, .filter-group input { padding: 7px 10px; border-radius: 5px; border: none; font-size: 13px; font-weight: 600; color: #0F172A; }
+    
+    .dropdown-clientes { position: relative; }
+    .btn-clientes { background: #FFFFFF; color: var(--gls-blue); border: none; padding: 7px 12px; border-radius: 5px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .clientes-panel { position: absolute; top: 38px; left: 0; width: 320px; max-height: 360px; overflow-y: auto; background: #FFFFFF; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); z-index: 100; padding: 12px; display: none; color: #0F172A; }
+    .clientes-panel.open { display: block; }
+    .cliente-item { display: flex; justify-content: space-between; align-items: center; padding: 5px 4px; border-bottom: 1px solid #F1F5F9; font-size: 13px; }
+    .cliente-item label { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; margin: 0; }
+    .btn-del-cli { background: none; border: none; color: #DC2626; cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; }
+    .btn-del-cli:hover { background: #FEE2E2; }
+
+    .btn-reset-filter { background: #FFFFFF; color: var(--gls-blue); border: none; padding: 7px 12px; border-radius: 5px; font-weight: 700; font-size: 13px; cursor: pointer; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 24px; border-bottom: 1px solid rgba(255,255,255,0.25); margin-bottom: 18px; }
+    .tab { color: rgba(255,255,255,0.8); padding: 10px 4px; font-weight: 700; font-size: 15px; cursor: pointer; border-bottom: 3px solid transparent; }
+    .tab.active { color: var(--gls-yellow); border-bottom: 3px solid var(--gls-yellow); }
+
+    /* Table Card */
+    .card-box { background: #FFFFFF; border-radius: 10px; padding: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); margin-bottom: 20px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th { text-align: left; padding: 10px 12px; color: var(--gls-dark-blue); border-bottom: 2px solid #E2E8F0; font-weight: 800; white-space: nowrap; }
+    td { padding: 10px 12px; border-bottom: 1px solid #F1F5F9; white-space: nowrap; }
+    tr:hover td { background: #F8FAFC; }
+    tr.total-row td { background: var(--gls-yellow); color: var(--gls-dark-blue); font-weight: 800; border-top: 2px solid #EAB308; }
+    
+    .badge-pos { color: #15803D; font-weight: 800; }
+    .badge-neg { color: var(--gls-fuchsia); font-weight: 800; }
+    .badge-zero { color: #475569; font-weight: 700; }
+    .btn-edit-row { background: #EFF6FF; color: var(--gls-blue); border: 1px solid #BFDBFE; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .btn-edit-row:hover { background: #DBEAFE; }
+
+    /* KPI Cards */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .kpi-card { background: #FFFFFF; border-radius: 10px; padding: 18px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+    .kpi-title { font-size: 12px; font-weight: 800; color: #475569; text-transform: uppercase; margin: 0 0 8px 0; }
+    .kpi-value { font-size: 28px; font-weight: 900; color: var(--gls-dark-blue); margin: 0 0 6px 0; }
+    .kpi-sub { font-size: 12.5px; color: #64748B; margin: 0; }
+
+    /* Chart Card */
+    .chart-card { background: #FFFFFF; border-radius: 10px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.15); }
+    .chart-card h3 { margin: 0 0 14px 0; text-align: center; color: var(--gls-dark-blue); font-size: 15px; }
+    .chart-container { position: relative; height: 290px; width: 100%; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 200; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: #FFFFFF; padding: 24px; border-radius: 10px; width: 400px; max-width: 92%; box-shadow: 0 15px 35px rgba(0,0,0,0.3); }
+    .modal h3 { margin-top: 0; color: var(--gls-dark-blue); }
+    .modal label { display: block; font-size: 13px; font-weight: 700; margin: 10px 0 4px; color: #334155; }
+    .modal input, .modal select { width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 6px; font-size: 14px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="gls-banner">
+    <p class="gls-logo-text">GLS<span class="gls-logo-dot">.</span></p>
+    <p class="gls-logo-sub">LINE HAUL</p>
+  </div>
+
+  <h3>Subir reporte de Itinerario</h3>
+  <div>
+    <label>Seleccionar fichero Excel (.xlsx / .xls):</label>
+    <input type="file" id="fileInput" accept=".xlsx,.xls">
+  </div>
+  <div>
+    <label>Mes del fichero (si no está en el nombre):</label>
+    <select id="mesSelect">
+      <option value="AUTO">Auto-detectar del nombre / hoja</option>
+      <option value="01">Enero</option>
+      <option value="02">Febrero</option>
+      <option value="03">Marzo</option>
+      <option value="04">Abril</option>
+      <option value="05">Mayo</option>
+      <option value="06">Junio</option>
+      <option value="07">Julio</option>
+      <option value="08">Agosto</option>
+      <option value="09">Septiembre</option>
+      <option value="10">Octubre</option>
+      <option value="11">Noviembre</option>
+      <option value="12">Diciembre</option>
+    </select>
+  </div>
+  <div>
+    <label>Año del fichero:</label>
+    <input type="number" id="anioInput" value="2026" min="2020" max="2035">
+  </div>
+
+  <button class="btn-primary" onclick="procesarExcel()">Procesar y Guardar Datos</button>
+  <div id="statusMsg" class="status-msg"></div>
+
+  <hr style="width:100%; border:0; border-top:1px solid #E2E8F0; margin:4px 0;">
+  
+  <button class="btn-sec" onclick="abrirModalNuevo()">➕ Añadir ajuste manual</button>
+  <button class="btn-sec" onclick="abrirModalUnificar()">🏷️ Unificar / Renombrar cliente</button>
+  <button class="btn-danger" onclick="borrarMesSeleccionado()">🗑️ Borrar mes seleccionado</button>
+
+  <hr style="width:100%; border:0; border-top:1px solid #E2E8F0; margin:4px 0;">
+  <div style="display:flex; gap:6px;">
+    <button class="btn-sec" style="font-size:11.5px; padding:7px;" onclick="exportarBackupJSON()">💾 Copia Seguridad</button>
+    <button class="btn-sec" style="font-size:11.5px; padding:7px;" onclick="document.getElementById('backupInput').click()">📂 Restaurar Copia</button>
+    <input type="file" id="backupInput" accept=".json" style="display:none;" onchange="importarBackupJSON(event)">
+  </div>
+  <div id="dbInfo" style="font-size:11px; color:#64748B; text-align:center;">Base de datos IndexedDB activa (Sin límite de 5MB)</div>
+</div>
+
+<div class="main">
+  <div class="top-bar">
+    <h1>CONTROL DE PALETS CLIENTES CORPORATIVOS</h1>
+    <button class="btn-export" onclick="exportarExcel()">📥 Descargar Resumen Excel</button>
+  </div>
+
+  <div class="filter-bar">
+    <div class="filter-group">
+      <span>📅 Mes / Año:</span>
+      <select id="filtroMes" onchange="alCambiarMes()"></select>
+    </div>
+    <div class="filter-group">
+      <span>📆 Día:</span>
+      <select id="filtroDia" onchange="renderizarTodo()"></select>
+    </div>
+    <div class="filter-group">
+      <span>🔍 Buscar Cliente:</span>
+      <input type="text" id="buscadorCliente" placeholder="Escribe cliente (ej. SHEIN, AVON)..." oninput="renderizarTodo()" style="width:210px;">
+    </div>
+    <div class="dropdown-clientes">
+      <button class="btn-clientes" id="btnClientesVisibles" onclick="togglePanelClientes()">☑️ Clientes Visibles (0/0)</button>
+      <div class="clientes-panel" id="panelClientes">
+        <div style="display:flex; justify-content:space-between; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid #E2E8F0;">
+          <button type="button" onclick="marcarTodosClientes(true)" style="font-size:11.5px; cursor:pointer;">Marcar todos</button>
+          <button type="button" onclick="marcarTodosClientes(false)" style="font-size:11.5px; cursor:pointer;">Desmarcar todos</button>
+        </div>
+        <div id="listaCheckboxesClientes"></div>
+      </div>
+    </div>
+    <button class="btn-reset-filter" onclick="limpiarFiltros()">Ver todo</button>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="cambiarTab('DIARIO', this)">Control Diario</div>
+    <div class="tab" onclick="cambiarTab('SEMANAL', this)">Control Semanal</div>
+    <div class="tab" onclick="cambiarTab('MENSUAL', this)">Control Mensual</div>
+  </div>
+
+  <div class="card-box">
+    <table>
+      <thead id="tablaHead"></thead>
+      <tbody id="tablaBody"></tbody>
+    </table>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <p class="kpi-title">TOTAL ENTRADA PALETS (DEUDA GENERADA)</p>
+      <p class="kpi-value" id="kpiEntrada">0</p>
+      <p class="kpi-sub" id="kpiViajes">En 0 viajes registrados (Deuda recibida)</p>
+    </div>
+    <div class="kpi-card">
+      <p class="kpi-title">TOTAL DEVOLUCIÓN PALETS (GLS)</p>
+      <p class="kpi-value" id="kpiDevolucion">0</p>
+      <p class="kpi-sub">Palets devueltos por GLS en el periodo</p>
+    </div>
+    <div class="kpi-card">
+      <p class="kpi-title">BALANCE / DEUDA GENERAL PALETS</p>
+      <p class="kpi-value" id="kpiBalance">0 (0%)</p>
+      <p class="kpi-sub" id="kpiBalanceSub">Equilibrado</p>
+    </div>
+    <div class="kpi-card">
+      <p class="kpi-title">TOTAL BOX (ENTRADA / DEV.)</p>
+      <p class="kpi-value" id="kpiBox">0 / 0</p>
+      <p class="kpi-sub" id="kpiBoxSub">Balance neto Box: 0</p>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <h3>Comparativa por Cliente Visible: Palets Entrada (Deuda) vs Devoluciones GLS</h3>
+    <div class="chart-container">
+      <canvas id="graficoPalets"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Editar Fila -->
+<div class="modal-backdrop" id="modalEditar">
+  <div class="modal">
+    <h3>✏️ Editar Registro Diario</h3>
+    <input type="hidden" id="editIndex">
+    <label>Fecha (AAAA-MM-DD):</label>
+    <input type="date" id="editFecha">
+    <label>Cliente Corporativo:</label>
+    <input type="text" id="editCliente">
+    <label>Viajes:</label>
+    <input type="number" id="editViajes" min="0">
+    <label>Palets Entrada (Deuda):</label>
+    <input type="number" id="editPalets" min="0">
+    <label>Devolución Palets (GLS):</label>
+    <input type="number" id="editDevPalets" min="0">
+    <label>Box Entrada:</label>
+    <input type="number" id="editBox" min="0">
+    <label>Devolución Box:</label>
+    <input type="number" id="editDevBox" min="0">
+    <div class="modal-actions">
+      <button class="btn-sec" style="width:auto;" onclick="cerrarModal('modalEditar')">Cancelar</button>
+      <button class="btn-primary" style="width:auto;" onclick="guardarEdicion()">Guardar Cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Unificar Cliente -->
+<div class="modal-backdrop" id="modalUnificar">
+  <div class="modal">
+    <h3>🏷️ Unificar / Renombrar Cliente</h3>
+    <p style="font-size:12.5px; color:#475569;">Fusiona variantes mal escritas (ej. <b>SHIPPIUS</b> → <b>SHIPIUS</b>) en todo el historial y guarda la regla para futuros Excel.</p>
+    <label>Nombre actual a reemplazar:</label>
+    <input type="text" id="unifOrigen" list="listaClientesDatalist" placeholder="Ej. SHIPPIUS">
+    <datalist id="listaClientesDatalist"></datalist>
+    <label>Nuevo nombre unificado:</label>
+    <input type="text" id="unifDestino" placeholder="Ej. SHIPIUS">
+    <div class="modal-actions">
+      <button class="btn-sec" style="width:auto;" onclick="cerrarModal('modalUnificar')">Cancelar</button>
+      <button class="btn-primary" style="width:auto;" onclick="aplicarUnificacion()">Unificar Ahora</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- INDEXEDDB STORAGE ENGINE (CAPACIDAD ILIMITADA, REEMPLAZA AL LIMITE DE 5MB DE LOCALSTORAGE) ---
+  const DB_NAME = 'GLS_Palets_DB_v17';
+  const STORE_NAME = 'app_data';
+  let dbInstance = null;
+
+  // Estado en memoria
+  let historico = []; // Array de objetos compactos: { f: 'YYYY-MM-DD', c: 'CLIENTE', v: viajes, p: palets, dp: devPalets, b: box, db: devBox }
+  let clientesOcultos = {}; // { 'BURGOS': true }
+  let reglasAlias = {}; // { 'SHIPPIUS': 'SHIPIUS' }
+  let tabActual = 'MENSUAL';
+  let chartInstance = null;
+
+  const MESES_NOMBRE = {
+    '01': 'Enero', '02': 'Febrero', '03': 'Marzo', '04': 'Abril',
+    '05': 'Mayo', '06': 'Junio', '07': 'Julio', '08': 'Agosto',
+    '09': 'Septiembre', '10': 'Octubre', '11': 'Noviembre', '12': 'Diciembre'
+  };
+
+  const MESES_TEXTO = {
+    'ENERO': '01', 'ENE': '01',
+    'FEBRERO': '02', 'FEB': '02',
+    'MARZO': '03', 'MAR': '03',
+    'ABRIL': '04', 'ABR': '04',
+    'MAYO': '05', 'MAY': '05',
+    'JUNIO': '06', 'JUN': '06',
+    'JULIO': '07', 'JUL': '07',
+    'AGOSTO': '08', 'AGO': '08',
+    'SEPTIEMBRE': '09', 'SEP': '09', 'SET': '09',
+    'OCTUBRE': '10', 'OCT': '10',
+    'NOVIEMBRE': '11', 'NOV': '11',
+    'DICIEMBRE': '12', 'DIC': '12'
+  };
+
+  function initDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = (e) => {
+        dbInstance = e.target.result;
+        resolve(dbInstance);
+      };
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  function dbGet(key) {
+    return new Promise((resolve) => {
+      const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    });
+  }
+
+  function dbSet(key, val) {
+    return new Promise((resolve, reject) => {
+      const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+      const req = tx.objectStore(STORE_NAME).put(val, key);
+      req.onsuccess = () => resolve(true);
+      req.onerror = (e) => reject(e.target.error);
+    });
+  }
+
+  async function guardarEstadoDB() {
+    await dbSet('historico', historico);
+    await dbSet('clientesOcultos', clientesOcultos);
+    await dbSet('reglasAlias', reglasAlias);
+  }
+
+  // Migración automática desde v16 (localStorage) para no perder Enero - Mayo ya cargados
+  async function migrarDesdeLocalStorageSiExiste() {
+    try {
+      const legacyKeys = ['gls_palets_historico_v16', 'gls_palets_historico_v15', 'gls_palets_historico_v14'];
+      for (const k of legacyKeys) {
+        const raw = localStorage.getItem(k);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            historico = parsed.map(r => ({
+              f: r.f || r.fecha,
+              c: r.c || r.cliente,
+              v: Number(r.v ?? r.viajes ?? 1),
+              p: Number(r.p ?? r.palets ?? 0),
+              dp: Number(r.dp ?? r.devPalets ?? 0),
+              b: Number(r.b ?? r.box ?? 0),
+              db: Number(r.db ?? r.devBox ?? 0)
+            }));
+            // Migrar ocultos y alias si existían
+            const occ = localStorage.getItem(k.replace('historico', 'ocultos'));
+            if (occ) clientesOcultos = JSON.parse(occ);
+            const ali = localStorage.getItem(k.replace('historico', 'alias'));
+            if (ali) reglasAlias = JSON.parse(ali);
+
+            await guardarEstadoDB();
+            // Liberar localStorage para evitar errores futuros de cuota
+            localStorage.removeItem(k);
+            mostrarEstado(`✅ Migrados automáticamente ${historico.length} registros previos de Enero-Mayo a almacenamiento ilimitado.`, true);
+            break;
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('Aviso migración:', err);
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    await initDB();
+    const h = await dbGet('historico');
+    const o = await dbGet('clientesOcultos');
+    const a = await dbGet('reglasAlias');
+    if (h && Array.isArray(h)) {
+      historico = h;
+      clientesOcultos = o || {};
+      reglasAlias = a || {};
+    } else {
+      await migrarDesdeLocalStorageSiExiste();
+    }
+    actualizarFiltrosYUI();
+  });
+
+  function mostrarEstado(texto, ok) {
+    const el = document.getElementById('statusMsg');
+    el.textContent = texto;
+    el.className = 'status-msg ' + (ok ? 'status-ok' : 'status-err');
+  }
+
+  function limpiarNombreCliente(raw) {
+    if (raw === null || raw === undefined) return null;
+    let txt = String(raw).trim().toUpperCase();
+    const ignorar = ['', 'NAN', 'NULL', 'CLIENTES CORPORATIVOS', 'CLIENTE', 'TOTAL', 'TOTALES', 'SUBTOTAL', 'OBSERVACIONES', 'RUTA', 'DESTINO'];
+    if (ignorar.includes(txt) || /^\d+$/.test(txt)) return null;
+
+    // Cortar guion bajo o guion medio (ej. AVON_1 EXTRA -> AVON, ZARA MARCHAMALO_2 -> ZARA MARCHAMALO)
+    txt = txt.split(/[_-]/)[0].trim();
+    // Eliminar palabras extra y números sueltos al final manteniendo centros (ej. ZARA ILLESCAS)
+    txt = txt.replace(/(ECO|EXTRA|URGENTE|ESPECIAL|SALIDA|ENTRADA|DIRECTO|\d+)/g, '').trim();
+    txt = txt.replace(/\s+/g, ' ').trim();
+    if (!txt || ignorar.includes(txt)) return null;
+
+    if (reglasAlias[txt]) txt = reglasAlias[txt];
+    return txt;
+  }
+
+  function detectarMesEnTexto(texto) {
+    if (!texto) return null;
+    const up = String(texto).toUpperCase();
+    for (const [palabra, num] of Object.entries(MESES_TEXTO)) {
+      const regex = new RegExp(`(^|[^A-Z])${palabra}([^A-Z]|$)`);
+      if (regex.test(up)) return num;
+    }
+    return null;
+  }
+
+  async function procesarExcel() {
+    const fileInput = document.getElementById('fileInput');
+    if (!fileInput.files || !fileInput.files[0]) {
+      mostrarEstado('⚠️ Selecciona primero un archivo Excel (.xlsx o .xls).', false);
+      return;
+    }
+
+    const file = fileInput.files[0];
+    const mesSelector = document.getElementById('mesSelect').value;
+    const anio = String(document.getElementById('anioInput').value || '2026').trim();
+
+    let mesArchivo = mesSelector !== 'AUTO' ? mesSelector : detectarMesEnTexto(file.name);
+
+    try {
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array', cellDates: false });
+
+      const hojasIgnorar = ['PLANTILLA', 'MONITOR', 'RETRASOS', 'RESUMEN', 'CONFIG', 'DATOS', 'HOJA'];
+      const nuevosRegistrosMap = {}; // clave: "YYYY-MM-DD|CLIENTE"
+      let hojasProcesadas = 0;
+      let viajesTotales = 0;
+      let diaFallback = 1;
+
+      for (const sheetName of workbook.SheetNames) {
+        const upSheet = sheetName.toUpperCase().trim();
+        if (hojasIgnorar.some(ign => upSheet.includes(ign))) continue;
+
+        const sheet = workbook.Sheets[sheetName];
+        if (!sheet || !sheet['!ref']) continue;
+
+        const range = XLSX.utils.decode_range(sheet['!ref']);
+        const filasValidasHoja = [];
+
+        // Recorrer filas buscando Col A (0), K (10), L (11), X (23), Y (24)
+        for (let r = range.s.r; r <= range.e.r; r++) {
+          const cellA = sheet[XLSX.utils.encode_cell({ r, c: 0 })];
+          if (!cellA || cellA.v === undefined || cellA.v === null) continue;
+
+          const cliente = limpiarNombreCliente(cellA.v);
+          if (!cliente) continue;
+
+          const getNum = (colIdx) => {
+            const c = sheet[XLSX.utils.encode_cell({ r, c: colIdx })];
+            if (!c || c.v === undefined || c.v === null) return 0;
+            const n = parseFloat(String(c.v).replace(',', '.'));
+            return isNaN(n) ? 0 : Math.round(n);
+          };
+
+          const palets = getNum(10);    // K
+          const box = getNum(11);       // L
+          const devPalets = getNum(23); // X
+          const devBox = getNum(24);    // Y
+
+          filasValidasHoja.push({ cliente, palets, box, devPalets, devBox });
+        }
+
+        if (filasValidasHoja.length === 0) continue;
+
+        // Determinar mes y día de esta pestaña
+        let mesHoja = mesSelector !== 'AUTO' ? mesSelector : (detectarMesEnTexto(sheetName) || mesArchivo);
+        if (!mesHoja) {
+          mostrarEstado('⚠️ No se detectó el mes en el nombre del archivo. Elige el mes en el desplegable izquierdo y pulsa de nuevo.', false);
+          return;
+        }
+
+        // Extraer número de día del nombre de la pestaña (ej. "ITINERARIO JUE 19", "10 JUN", "05")
+        let diaNum = null;
+        const matchDia = upSheet.match(/(?:^|\D)(\d{1,2})(?:\D|$)/);
+        if (matchDia) {
+          const cand = parseInt(matchDia[1], 10);
+          if (cand >= 1 && cand <= 31) diaNum = cand;
+        }
+        if (!diaNum) {
+          diaNum = diaFallback <= 31 ? diaFallback : 1;
+          diaFallback++;
+        }
+
+        const fechaISO = `${anio}-${mesHoja}-${String(diaNum).padStart(2, '0')}`;
+        hojasProcesadas++;
+
+        for (const item of filasValidasHoja) {
+          const key = `${fechaISO}|${item.cliente}`;
+          if (!nuevosRegistrosMap[key]) {
+            nuevosRegistrosMap[key] = {
+              f: fechaISO,
+              c: item.cliente,
+              v: 0, p: 0, dp: 0, b: 0, db: 0
+            };
+          }
+          nuevosRegistrosMap[key].v += 1;
+          nuevosRegistrosMap[key].p += item.palets;
+          nuevosRegistrosMap[key].dp += item.devPalets;
+          nuevosRegistrosMap[key].b += item.box;
+          nuevosRegistrosMap[key].db += item.devBox;
+          viajesTotales++;
+        }
+      }
+
+      const listaNuevos = Object.values(nuevosRegistrosMap);
+      if (listaNuevos.length === 0) {
+        mostrarEstado('⚠️ No se encontraron filas de clientes válidas en la Columna A.', false);
+        return;
+      }
+
+      // Sobrescribir fechas incluidas en este fichero para evitar duplicados al re-subir
+      const fechasNuevas = new Set(listaNuevos.map(x => x.f));
+      historico = historico.filter(x => !fechasNuevas.has(x.f));
+      historico.push(...listaNuevos);
+
+      await guardarEstadoDB();
+      actualizarFiltrosYUI();
+      mostrarEstado(`✅ ¡Listo! Se procesaron ${hojasProcesadas} hojas (${viajesTotales} viajes unificados) y se guardaron sin límite.`, true);
+    } catch (err) {
+      mostrarEstado('❌ Error al leer el archivo Excel: ' + err.message, false);
+    }
+  }
+
+  function actualizarFiltrosYUI() {
+    // 1. Meses disponibles
+    const selectMes = document.getElementById('filtroMes');
+    const mesPrevio = selectMes.value;
+    const mesesSet = new Set(historico.map(r => r.f.substring(0, 7)));
+    const mesesOrdenados = Array.from(mesesSet).sort().reverse();
+
+    selectMes.innerHTML = '<option value="TODOS">Todos los meses</option>';
+    mesesOrdenados.forEach(ym => {
+      const [y, m] = ym.split('-');
+      const label = `${MESES_NOMBRE[m] || m} ${y}`;
+      selectMes.innerHTML += `<option value="${ym}">${label}</option>`;
+    });
+
+    if (mesPrevio && (mesPrevio === 'TODOS' || mesesSet.has(mesPrevio))) {
+      selectMes.value = mesPrevio;
+    } else if (mesesOrdenados.length > 0) {
+      selectMes.value = mesesOrdenados[0];
+    }
+
+    actualizarSelectorDias();
+    actualizarChecklistClientes();
+    renderizarTodo();
+  }
+
+  function alCambiarMes() {
+    actualizarSelectorDias();
+    renderizarTodo();
+  }
+
+  function actualizarSelectorDias() {
+    const mesSel = document.getElementById('filtroMes').value;
+    const selectDia = document.getElementById('filtroDia');
+    const diaPrevio = selectDia.value;
+
+    const diasSet = new Set(
+      historico
+        .filter(r => mesSel === 'TODOS' || r.f.startsWith(mesSel))
+        .map(r => r.f.substring(8, 10))
+    );
+    const diasOrdenados = Array.from(diasSet).sort();
+
+    selectDia.innerHTML = '<option value="TODOS">Todos los días</option>';
+    diasOrdenados.forEach(d => {
+      selectDia.innerHTML += `<option value="${d}">Día ${parseInt(d, 10)}</option>`;
+    });
+
+    if (diaPrevio && (diaPrevio === 'TODOS' || diasSet.has(diaPrevio))) {
+      selectDia.value = diaPrevio;
+    } else {
+      selectDia.value = 'TODOS';
+    }
+  }
+
+  function actualizarChecklistClientes() {
+    const todosClientes = Array.from(new Set(historico.map(r => r.c))).sort();
+    const cont = document.getElementById('listaCheckboxesClientes');
+    const datalist = document.getElementById('listaClientesDatalist');
+    cont.innerHTML = '';
+    datalist.innerHTML = '';
+
+    let visiblesCount = 0;
+    todosClientes.forEach(cli => {
+      const visible = !clientesOcultos[cli];
+      if (visible) visiblesCount++;
+
+      const div = document.createElement('div');
+      div.className = 'cliente-item';
+      div.innerHTML = `
+        <label>
+          <input type="checkbox" ${visible ? 'checked' : ''} onchange="toggleClienteVisible('${cli.replace(/'/g, "\'")}', this.checked)">
+          <span>${cli}</span>
+        </label>
+        <button type="button" class="btn-del-cli" title="Eliminar cliente de la base de datos" onclick="eliminarClienteBD('${cli.replace(/'/g, "\'")}')">🗑️</button>
+      `;
+      cont.appendChild(div);
+
+      const opt = document.createElement('option');
+      opt.value = cli;
+      datalist.appendChild(opt);
+    });
+
+    document.getElementById('btnClientesVisibles').textContent = `☑️ Clientes Visibles (${visiblesCount}/${todosClientes.length})`;
+  }
+
+  function togglePanelClientes() {
+    document.getElementById('panelClientes').classList.toggle('open');
+  }
+
+  async function toggleClienteVisible(cli, checked) {
+    if (checked) delete clientesOcultos[cli];
+    else clientesOcultos[cli] = true;
+    await dbSet('clientesOcultos', clientesOcultos);
+    actualizarChecklistClientes();
+    renderizarTodo();
+  }
+
+  async function marcarTodosClientes(marcar) {
+    const todosClientes = Array.from(new Set(historico.map(r => r.c)));
+    if (marcar) {
+      clientesOcultos = {};
+    } else {
+      todosClientes.forEach(c => clientesOcultos[c] = true);
+    }
+    await dbSet('clientesOcultos', clientesOcultos);
+    actualizarChecklistClientes();
+    renderizarTodo();
+  }
+
+  async function eliminarClienteBD(cli) {
+    if (!confirm(`¿Seguro que deseas eliminar definitivamente a "${cli}" de toda la base de datos?`)) return;
+    historico = historico.filter(r => r.c !== cli);
+    delete clientesOcultos[cli];
+    await guardarEstadoDB();
+    actualizarFiltrosYUI();
+  }
+
+  function limpiarFiltros() {
+    document.getElementById('filtroMes').value = 'TODOS';
+    actualizarSelectorDias();
+    document.getElementById('buscadorCliente').value = '';
+    renderizarTodo();
+  }
+
+  function cambiarTab(tab, el) {
+    tabActual = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+    renderizarTodo();
+  }
+
+  function obtenerSemanaISO(fechaStr) {
+    const d = new Date(fechaStr + 'T00:00:00');
+    const onejan = new Date(d.getFullYear(), 0, 1);
+    const week = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
+    return `${d.getFullYear()}-Sem ${String(week).padStart(2, '0')}`;
+  }
+
+  function formatearBalanceHTML(entrada, devolucion) {
+    const diff = devolucion - entrada; // Positivo = GLS devolvió más (a favor), Negativo = Deuda pendiente de GLS
+    const pct = entrada > 0 ? Math.round((diff / entrada) * 100) : (devolucion > 0 ? 100 : 0);
+    if (diff > 0) return `<span class="badge-pos">+${diff} (+${pct}%)</span>`;
+    if (diff < 0) return `<span class="badge-neg">${diff} (${pct}%)</span>`;
+    return `<span class="badge-zero">0 (0%)</span>`;
+  }
+
+  function obtenerDatosFiltrados() {
+    const mesSel = document.getElementById('filtroMes').value;
+    const diaSel = document.getElementById('filtroDia').value;
+    const textoBusq = document.getElementById('buscadorCliente').value.trim().toUpperCase();
+
+    return historico.map((r, idx) => ({ ...r, _idx: idx })).filter(r => {
+      if (clientesOcultos[r.c]) return false;
+      if (mesSel !== 'TODOS' && !r.f.startsWith(mesSel)) return false;
+      if (diaSel !== 'TODOS' && r.f.substring(8, 10) !== diaSel) return false;
+      if (textoBusq && !r.c.includes(textoBusq)) return false;
+      return true;
+    });
+  }
+
+  function renderizarTodo() {
+    const filtrados = obtenerDatosFiltrados();
+    const thead = document.getElementById('tablaHead');
+    const tbody = document.getElementById('tablaBody');
+
+    const colPeriodo = tabActual === 'DIARIO' ? 'Fecha' : (tabActual === 'SEMANAL' ? 'Semana' : 'Mes');
+    thead.innerHTML = `<tr>
+      <th>${colPeriodo}</th>
+      <th>Cliente Corporativo</th>
+      <th>Viajes</th>
+      <th>Palets Entrada (Deuda)</th>
+      <th>Dev. Palets (GLS)</th>
+      <th>Balance / Deuda Palets</th>
+      <th>Box Entrada</th>
+      <th>Dev. Box</th>
+      <th>Balance Box</th>
+      ${tabActual === 'DIARIO' ? '<th>Acción</th>' : ''}
+    </tr>`;
+
+    tbody.innerHTML = '';
+
+    let totViajes = 0, totPalets = 0, totDevPalets = 0, totBox = 0, totDevBox = 0;
+    const resumenPorClienteChart = {};
+
+    if (tabActual === 'DIARIO') {
+      const ordenados = [...filtrados].sort((a, b) => b.f.localeCompare(a.f) || a.c.localeCompare(b.c));
+      ordenados.forEach(r => {
+        totViajes += r.v; totPalets += r.p; totDevPalets += r.dp; totBox += r.b; totDevBox += r.db;
+        if (!resumenPorClienteChart[r.c]) resumenPorClienteChart[r.c] = { p: 0, dp: 0 };
+        resumenPorClienteChart[r.c].p += r.p;
+        resumenPorClienteChart[r.c].dp += r.dp;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><b>${r.f}</b></td>
+          <td><b>${r.c}</b></td>
+          <td>${r.v}</td>
+          <td>${r.p}</td>
+          <td>${r.dp}</td>
+          <td>${formatearBalanceHTML(r.p, r.dp)}</td>
+          <td>${r.b}</td>
+          <td>${r.db}</td>
+          <td>${formatearBalanceHTML(r.b, r.db)}</td>
+          <td><button class="btn-edit-row" onclick="abrirModalEditar(${r._idx})">✏️ Editar</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    } else {
+      const grupos = {};
+      filtrados.forEach(r => {
+        let periodo = tabActual === 'SEMANAL' ? obtenerSemanaISO(r.f) : r.f.substring(0, 7);
+        if (tabActual === 'MENSUAL') {
+          const [y, m] = periodo.split('-');
+          periodo = `${MESES_NOMBRE[m] || m} ${y}`;
+        }
+        const key = `${periodo}|${r.c}`;
+        if (!grupos[key]) {
+          grupos[key] = { periodo, sortKey: (tabActual === 'SEMANAL' ? periodo : r.f.substring(0, 7)), c: r.c, v: 0, p: 0, dp: 0, b: 0, db: 0 };
+        }
+        grupos[key].v += r.v;
+        grupos[key].p += r.p;
+        grupos[key].dp += r.dp;
+        grupos[key].b += r.b;
+        grupos[key].db += r.db;
+      });
+
+      const listaGrupos = Object.values(grupos).sort((a, b) => b.sortKey.localeCompare(a.sortKey) || a.c.localeCompare(b.c));
+      listaGrupos.forEach(g => {
+        totViajes += g.v; totPalets += g.p; totDevPalets += g.dp; totBox += g.b; totDevBox += g.db;
+        if (!resumenPorClienteChart[g.c]) resumenPorClienteChart[g.c] = { p: 0, dp: 0 };
+        resumenPorClienteChart[g.c].p += g.p;
+        resumenPorClienteChart[g.c].dp += g.dp;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><b>${g.periodo}</b></td>
+          <td><b>${g.c}</b></td>
+          <td>${g.v}</td>
+          <td>${g.p}</td>
+          <td>${g.dp}</td>
+          <td>${formatearBalanceHTML(g.p, g.dp)}</td>
+          <td>${g.b}</td>
+          <td>${g.db}</td>
+          <td>${formatearBalanceHTML(g.b, g.db)}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Fila Total General
+    const numFilas = tbody.children.length;
+    const trTot = document.createElement('tr');
+    trTot.className = 'total-row';
+    trTot.innerHTML = `
+      <td colspan="2">TOTAL GENERAL (${numFilas} filas)</td>
+      <td>${totViajes}</td>
+      <td>${totPalets}</td>
+      <td>${totDevPalets}</td>
+      <td>${formatearBalanceHTML(totPalets, totDevPalets)}</td>
+      <td>${totBox}</td>
+      <td>${totDevBox}</td>
+      <td>${formatearBalanceHTML(totBox, totDevBox)}</td>
+      ${tabActual === 'DIARIO' ? '<td></td>' : ''}
+    `;
+    tbody.appendChild(trTot);
+
+    // Actualizar Tarjetas KPI
+    document.getElementById('kpiEntrada').textContent = totPalets;
+    document.getElementById('kpiViajes').textContent = `En ${totViajes} viajes registrados (Deuda recibida)`;
+    document.getElementById('kpiDevolucion').textContent = totDevPalets;
+
+    const diffP = totDevPalets - totPalets;
+    const pctP = totPalets > 0 ? Math.round((diffP / totPalets) * 100) : 0;
+    const kpiBalEl = document.getElementById('kpiBalance');
+    const kpiBalSub = document.getElementById('kpiBalanceSub');
+    if (diffP > 0) {
+      kpiBalEl.textContent = `+${diffP} (+${pctP}%)`;
+      kpiBalEl.style.color = '#15803D';
+      kpiBalSub.textContent = 'Superávit devuelto por GLS (a favor)';
+    } else if (diffP < 0) {
+      kpiBalEl.textContent = `${diffP} (${pctP}%)`;
+      kpiBalEl.style.color = '#D81B60';
+      kpiBalSub.textContent = 'Deuda pendiente de devolver por GLS';
+    } else {
+      kpiBalEl.textContent = '0 (0%)';
+      kpiBalEl.style.color = '#001F5B';
+      kpiBalSub.textContent = 'Saldo equilibrado';
+    }
+
+    document.getElementById('kpiBox').textContent = `${totBox} / ${totDevBox}`;
+    const diffB = totDevBox - totBox;
+    document.getElementById('kpiBoxSub').textContent = `Balance neto Box: ${diffB > 0 ? '+' + diffB : diffB}`;
+
+    renderizarGrafico(resumenPorClienteChart);
+  }
+
+  function renderizarGrafico(resumenMap) {
+    const ctx = document.getElementById('graficoPalets').getContext('2d');
+    if (chartInstance) chartInstance.destroy();
+
+    const entries = Object.entries(resumenMap)
+      .sort((a, b) => (b[1].p + b[1].dp) - (a[1].p + a[1].dp))
+      .slice(0, 15); // Top 15 clientes visibles para claridad visual
+
+    const labels = entries.map(e => e[0]);
+    const dataEntrada = entries.map(e => e[1].p);
+    const dataDev = entries.map(e => e[1].dp);
+
+    chartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Palets Entrada - Deuda (Col K)', data: dataEntrada, backgroundColor: '#061AB1', borderRadius: 4 },
+          { label: 'Devolución Palets GLS (Col X)', data: dataDev, backgroundColor: '#D81B60', borderRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true } }
+      }
+    });
+  }
+
+  // --- EDICIÓN Y AJUSTES MANUALES ---
+  function abrirModalEditar(idx) {
+    const r = historico[idx];
+    document.getElementById('editIndex').value = idx;
+    document.getElementById('editFecha').value = r.f;
+    document.getElementById('editCliente').value = r.c;
+    document.getElementById('editViajes').value = r.v;
+    document.getElementById('editPalets').value = r.p;
+    document.getElementById('editDevPalets').value = r.dp;
+    document.getElementById('editBox').value = r.b;
+    document.getElementById('editDevBox').value = r.db;
+    document.getElementById('modalEditar').classList.add('open');
+  }
+
+  function abrirModalNuevo() {
+    document.getElementById('editIndex').value = '-1';
+    const mesSel = document.getElementById('filtroMes').value;
+    document.getElementById('editFecha').value = mesSel !== 'TODOS' ? `${mesSel}-01` : '2026-01-01';
+    document.getElementById('editCliente').value = '';
+    document.getElementById('editViajes').value = 1;
+    document.getElementById('editPalets').value = 0;
+    document.getElementById('editDevPalets').value = 0;
+    document.getElementById('editBox').value = 0;
+    document.getElementById('editDevBox').value = 0;
+    document.getElementById('modalEditar').classList.add('open');
+  }
+
+  function cerrarModal(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  async function guardarEdicion() {
+    const idx = parseInt(document.getElementById('editIndex').value, 10);
+    const f = document.getElementById('editFecha').value;
+    const c = String(document.getElementById('editCliente').value).trim().toUpperCase();
+    if (!f || !c) { alert('Completa la fecha y el cliente.'); return; }
+
+    const obj = {
+      f, c,
+      v: parseInt(document.getElementById('editViajes').value, 10) || 0,
+      p: parseInt(document.getElementById('editPalets').value, 10) || 0,
+      dp: parseInt(document.getElementById('editDevPalets').value, 10) || 0,
+      b: parseInt(document.getElementById('editBox').value, 10) || 0,
+      db: parseInt(document.getElementById('editDevBox').value, 10) || 0
+    };
+
+    if (idx >= 0) {
+      historico[idx] = obj;
+    } else {
+      historico.push(obj);
+    }
+
+    // Fusionar si quedaron dos filas del mismo día y cliente
+    const mapa = {};
+    historico.forEach(r => {
+      const k = `${r.f}|${r.c}`;
+      if (!mapa[k]) mapa[k] = { ...r };
+      else {
+        mapa[k].v += r.v; mapa[k].p += r.p; mapa[k].dp += r.dp; mapa[k].b += r.b; mapa[k].db += r.db;
+      }
+    });
+    historico = Object.values(mapa);
+
+    await guardarEstadoDB();
+    cerrarModal('modalEditar');
+    actualizarFiltrosYUI();
+  }
+
+  // --- UNIFICAR / RENOMBRAR CLIENTE ---
+  function abrirModalUnificar() {
+    document.getElementById('unifOrigen').value = '';
+    document.getElementById('unifDestino').value = '';
+    document.getElementById('modalUnificar').classList.add('open');
+  }
+
+  async function aplicarUnificacion() {
+    const origen = String(document.getElementById('unifOrigen').value).trim().toUpperCase();
+    const destino = String(document.getElementById('unifDestino').value).trim().toUpperCase();
+    if (!origen || !destino || origen === destino) {
+      alert('Escribe un nombre de origen y un nombre destino diferente.');
+      return;
+    }
+
+    reglasAlias[origen] = destino;
+    const mapa = {};
+    historico.forEach(r => {
+      const nombreFinal = r.c === origen ? destino : r.c;
+      const k = `${r.f}|${nombreFinal}`;
+      if (!mapa[k]) mapa[k] = { ...r, c: nombreFinal };
+      else {
+        mapa[k].v += r.v; mapa[k].p += r.p; mapa[k].dp += r.dp; mapa[k].b += r.b; mapa[k].db += r.db;
+      }
+    });
+    historico = Object.values(mapa);
+    delete clientesOcultos[origen];
+
+    await guardarEstadoDB();
+    cerrarModal('modalUnificar');
+    actualizarFiltrosYUI();
+    mostrarEstado(`✅ Unificado "${origen}" → "${destino}" en todo el historial.`, true);
+  }
+
+  async function borrarMesSeleccionado() {
+    const mesSel = document.getElementById('filtroMes').value;
+    if (mesSel === 'TODOS') {
+      alert('Selecciona primero un mes específico en el filtro superior "Mes / Año" para borrarlo.');
+      return;
+    }
+    if (!confirm(`¿Seguro que quieres borrar todos los datos guardados del mes ${mesSel}?`)) return;
+    historico = historico.filter(r => !r.f.startsWith(mesSel));
+    await guardarEstadoDB();
+    actualizarFiltrosYUI();
+    mostrarEstado(`🗑️ Registros de ${mesSel} eliminados correctamente.`, true);
+  }
+
+  // --- EXPORTAR EXCEL Y COPIA SEGURIDAD JSON ---
+  function exportarExcel() {
+    const filtrados = obtenerDatosFiltrados();
+    if (filtrados.length === 0) { alert('No hay datos visibles para exportar.'); return; }
+
+    const wb = XLSX.utils.book_new();
+    const rowsDiario = filtrados.map(r => ({
+      Fecha: r.f, Cliente: r.c, Viajes: r.v,
+      'Palets Entrada (Deuda)': r.p, 'Dev. Palets (GLS)': r.dp, 'Balance Palets': r.dp - r.p,
+      'Box Entrada': r.b, 'Dev. Box': r.db, 'Balance Box': r.db - r.b
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsDiario), 'Resumen_Filtrado');
+    XLSX.writeFile(wb, `Control_Palets_GLS_${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+
+  function exportarBackupJSON() {
+    const blob = new Blob([JSON.stringify({ historico, clientesOcultos, reglasAlias })], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `Backup_Palets_GLS_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+
+  async function importarBackupJSON(e) {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      if (Array.isArray(data.historico)) {
+        historico = data.historico;
+        clientesOcultos = data.clientesOcultos || {};
+        reglasAlias = data.reglasAlias || {};
+        await guardarEstadoDB();
+        actualizarFiltrosYUI();
+        mostrarEstado('✅ Copia de seguridad restaurada correctamente.', true);
+      }
+    } catch (err) {
+      mostrarEstado('❌ Archivo de copia inválido.', false);
+    }
+  }
+</script>
+</body>
+</html>
